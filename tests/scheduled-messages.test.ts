@@ -4,7 +4,7 @@ import { register } from "@/tools/scheduled-messages.ts";
 
 type Input = Record<string, unknown>;
 type Handler = (args: Input) => Promise<unknown>;
-const path = "/api/v1/accounts/64/conversations/10358/scheduled_messages";
+const path = "/api/v1/accounts/65/conversations/10358/scheduled_messages";
 const date = "2099-12-12T09:36:00-03:00";
 const template = {
   name: "bc_retomada_atendimento_v1",
@@ -12,9 +12,9 @@ const template = {
   language: "pt_BR",
   processed_params: { body: { "1": "Example", "2": "Amanda", "3": "Conexão Azul", "4": "API", "5": "11/12" } },
 };
-const args = { account_id: 64, conversation_id: 10358, inbox_id: 351, scheduled_at: date, title: "test-followup", template_params: template };
+const args = { account_id: 65, conversation_id: 10358, inbox_id: 351, scheduled_at: date, title: "test-followup", template_params: template };
 
-function fixture(options: { blocked?: boolean; mismatch?: boolean; existing?: boolean; rejected?: boolean } = {}) {
+function fixture(options: { blocked?: boolean; mismatch?: boolean; existing?: boolean; rejected?: boolean; managed?: boolean } = {}) {
   const handlers = new Map<string, { schema: z.ZodObject; run: Handler }>();
   const writes: { method: string; url: string; body: Input }[] = [];
   const reads: { url: string; params?: Input }[] = [];
@@ -28,7 +28,7 @@ function fixture(options: { blocked?: boolean; mismatch?: boolean; existing?: bo
       reads.push({ url, params });
       if (url.endsWith("/window_status")) return { can_reply: false };
       if (url.endsWith("/conversations/10358")) return {
-        id: 10358, account_id: options.mismatch ? 364 : 64,
+        id: 10358, account_id: options.mismatch ? 364 : options.managed ? 64 : 65,
         inbox_id: 351, status: "open", meta: { sender: { blocked: options.blocked ?? false } },
       };
       if (url.endsWith("/inboxes/351")) return {
@@ -71,7 +71,7 @@ describe("StackLab scheduled message contract", () => {
   });
   test("preserves existing text usage and derives inbox", async () => {
     const f = fixture();
-    await f.invoke("scheduled_messages_create", { account_id: 64, conversation_id: 10358, content: "hello", scheduled_at: date, message_type: "outgoing" });
+    await f.invoke("scheduled_messages_create", { account_id: 65, conversation_id: 10358, content: "hello", scheduled_at: date, message_type: "outgoing" });
     expect(f.writes[0]?.body).toEqual({ scheduled_message: { inbox_id: 351, content: "hello", scheduled_at: date, is_recurrent: false } });
   });
   test("rejects tenant mismatch, blocked contact, unapproved template and duplicate", async () => {
@@ -81,6 +81,11 @@ describe("StackLab scheduled message contract", () => {
       expect(f.writes).toHaveLength(0);
     }
   });
+  test("rejects direct native templates for managed BlueConnect lane", async () => {
+    const f = fixture({ managed: true });
+    await expect(f.invoke("scheduled_messages_create", { ...args, account_id: 64 })).rejects.toThrow("canonical Odoo/WhatsApp OPS");
+    expect(f.writes).toHaveLength(0);
+  });
   test("rejects wrong inbox and past timestamp", async () => {
     const f = fixture();
     await expect(f.invoke("scheduled_messages_create", { ...args, inbox_id: 590 })).rejects.toThrow();
@@ -89,13 +94,13 @@ describe("StackLab scheduled message contract", () => {
   });
   test("checks future window without writes", async () => {
     const f = fixture();
-    await f.invoke("scheduled_messages_window_status", { account_id: 64, conversation_id: 10358, scheduled_at: date });
+    await f.invoke("scheduled_messages_window_status", { account_id: 65, conversation_id: 10358, scheduled_at: date });
     expect(f.reads).toEqual([{ url: path + "/window_status", params: { scheduled_at: date } }]);
     expect(f.writes).toHaveLength(0);
   });
   test("updates with nested envelope", async () => {
     const f = fixture();
-    await f.invoke("scheduled_messages_update", { account_id: 64, conversation_id: 10358, scheduled_message_id: 1, scheduled_at: date });
+    await f.invoke("scheduled_messages_update", { account_id: 65, conversation_id: 10358, scheduled_message_id: 1, scheduled_at: date });
     expect(f.writes).toEqual([{ method: "PATCH", url: path + "/1", body: { scheduled_message: { scheduled_at: date } } }]);
   });
 });
