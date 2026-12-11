@@ -123,6 +123,11 @@ export const register: RegisterFn = (server, client) => {
         throw new Error("Contact is blocked");
       }
       if (body.template_params) {
+        // BlueConnect managed lane has one canonical Odoo/n8n dispatcher.
+        // Native template scheduling would bypass its shared suppression and frequency gates.
+        if (account_id === 64 && conversation.inbox_id === 351) {
+          throw new Error("BlueConnect managed templates require the canonical Odoo/WhatsApp OPS scheduling path");
+        }
         if (conversation.meta?.sender?.blocked !== false || conversation.status !== "open") {
           throw new Error("Template scheduling requires an open conversation and verified unblocked contact");
         }
