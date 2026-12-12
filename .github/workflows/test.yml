@@ -39,4 +39,4 @@ jobs:
         run: bun run test
 
       - name: Run BlueConnect follow-up decision tests (synthetic)
-        run: node --test integration/blueconnect-followup-decision.test.mjs
+        run: node --test integration/*.test.mjs
