@@ -15,7 +15,7 @@ for i in $(seq 1 16); do
   (call "$key" claim "synthetic_owner_$i" 9001 > "$tmp/claim.$i") &
 done
 wait
-assert "$(grep -l '^claimed$' "$tmp"/claim.* | wc -l | tr -d ' ')" 1
+assert "$(awk 'FNR==1 && $0=="claimed" {n++} END {print n+0}' "$tmp"/claim.*)" 1
 echo "PASS concurrent claim (16 contenders, one winner)"
 owner=$(r HGET "$key" owner)
 assert "$(r TTL "$key")" -1
