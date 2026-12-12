@@ -12,13 +12,18 @@ const epoch = v => {
 };
 
 export function adaptSchedule(row, facts, now) {
-  if (!row || !facts || !positive(row.id) || row.state !== "scheduled") return hold("invalid_schedule");
+  if (!row || !facts || !positive(row.id) || row.state !== "draft" || row.blue_followup_phase !== "prepared") return hold("invalid_managed_schedule");
   if (rel(row.company_id) !== 1 || rel(row.whatsapp_account_id) !== 1 || rel(row.template_id) !== 1446)
     return hold("unsupported_lane");
   // References below must come from an independently validated intent ledger,
   // not from mutable Odoo notes or inbound message content.
+  const policy = facts.contactPolicy;
+  if (policy === "do_not_contact") return {action:"cancel",reason:"do_not_contact"};
+  if (policy !== "approved") return hold("contact_policy_not_approved");
   const ledger = facts.ledger;
-  if (!ledger || ledger.scheduleId !== row.id ||
+  if (!ledger || ledger.scheduleId !== row.id || ledger.fingerprint !== row.blue_followup_key ||
+      ledger.conversationId !== row.blue_followup_conversation_id ||
+      ledger.expiresAt !== epoch(row.blue_followup_expires_at) ||
       ledger.leadId !== rel(row.lead_id) || ledger.partnerId !== rel(row.partner_id) ||
       !positive(ledger.leadId) || !positive(ledger.partnerId) ||
       !positive(ledger.conversationId) || ledger.dueAt !== epoch(row.scheduled_date))
