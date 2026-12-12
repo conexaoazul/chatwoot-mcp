@@ -40,3 +40,6 @@ jobs:
 
       - name: Run BlueConnect follow-up decision tests (synthetic)
         run: node --test integration/*.test.mjs
+
+      - name: Test atomic follow-up reservation (isolated Redis)
+        run: docker run --rm --network none --memory 96m --cpus 0.5 --pids-limit 96 -v "${{ github.workspace }}/integration:/qa:ro" --entrypoint sh redis:7-alpine /qa/blueconnect-followup-reservation.test.sh
