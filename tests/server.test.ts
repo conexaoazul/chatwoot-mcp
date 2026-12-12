@@ -14,7 +14,7 @@ describe("Server", () => {
     expect(server).toBeDefined();
   });
 
-  test("registers all 150 tools", () => {
+  test("registers all 151 tools", () => {
     const client = new ChatwootClient(
       "https://chatwoot.example.com",
       "test-token",
@@ -23,7 +23,7 @@ describe("Server", () => {
 
     // biome-ignore lint/suspicious/noExplicitAny: accessing internal properties for testing
     const tools = (server as any)._registeredTools;
-    expect(Object.keys(tools).length).toBe(150);
+    expect(Object.keys(tools).length).toBe(151);
   });
 
   test("has fazer.ai exclusive tools", () => {
@@ -44,5 +44,6 @@ describe("Server", () => {
 
     // Scheduled messages
     expect(tools.scheduled_messages_list).toBeDefined();
+    expect(tools.scheduled_messages_window_status).toBeDefined();
   });
 });
